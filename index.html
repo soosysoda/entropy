@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Entropy Coding Club — GCETTS</title>
+<link rel="icon" type="image/png" href="assets/entropy_onlylogo.png" />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --blue: #3a9fd8;
+    --orange: #f07832;
+    --purple: #8a6dbd;
+    --bg: #04060f;
+    --bg2: #080c1a;
+    --bg3: #0c1228;
+    --text: #e8eaf6;
+    --muted: #7a88aa;
+    --glow-blue: 0 0 20px rgba(58,159,216,0.5);
+    --glow-orange: 0 0 20px rgba(240,120,50,0.5);
+    --glow-purple: 0 0 20px rgba(138,109,189,0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: linear-gradient(var(--blue), var(--orange)); border-radius: 4px; }
+
+  /* ── STAR CANVAS ── */
+  #stars-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 5%;
+    background: rgba(4,6,15,0.75);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(58,159,216,0.15);
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+
+  .nav-logo img {
+    height: 36px;
+    filter: drop-shadow(0 0 8px rgba(58,159,216,0.6));
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 32px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    text-decoration: none;
+    color: var(--muted);
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transition: color 0.3s;
+    position: relative;
+  }
+
+  .nav-links a::after {
+    content: '';
+    position: absolute;
+    bottom: -4px; left: 0;
+    width: 0; height: 1px;
+    background: linear-gradient(90deg, var(--blue), var(--orange));
+    transition: width 0.3s;
+  }
+
+  .nav-links a:hover { color: var(--text); }
+  .nav-links a:hover::after { width: 100%; }
+
+  /* ── SECTIONS COMMON ── */
+  section {
+    position: relative;
+    z-index: 1;
+  }
+
+  .section-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 12px;
+  }
+
+  .section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(1.6rem, 3.5vw, 2.6rem);
+    font-weight: 700;
+    line-height: 1.1;
+    background: linear-gradient(135deg, var(--blue) 0%, var(--purple) 50%, var(--orange) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 18px;
+  }
+
+  /* ── HERO ── */
+  #hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 100px 5% 60px;
+  }
+
+  .hero-badge {
+    display: inline-block;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--blue);
+    border: 1px solid rgba(58,159,216,0.4);
+    padding: 6px 18px;
+    border-radius: 30px;
+    margin-bottom: 28px;
+    background: rgba(58,159,216,0.06);
+    animation: fadeUp 0.8s ease both;
+  }
+
+  .hero-logo {
+    width: min(280px, 45vw);
+    margin-bottom: 28px;
+    filter: drop-shadow(0 0 30px rgba(58,159,216,0.4)) drop-shadow(0 0 60px rgba(240,120,50,0.2));
+    animation: fadeUp 0.9s 0.1s ease both, floatLogo 6s 1s ease-in-out infinite;
+  }
+
+  @keyframes floatLogo {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .hero-headline {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(2.2rem, 6vw, 5rem);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    background: linear-gradient(135deg, #fff 0%, var(--blue) 40%, var(--orange) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 14px;
+    animation: fadeUp 1s 0.2s ease both;
+  }
+
+  .hero-sub {
+    font-size: clamp(0.95rem, 2vw, 1.15rem);
+    color: var(--muted);
+    max-width: 560px;
+    line-height: 1.7;
+    margin-bottom: 40px;
+    animation: fadeUp 1s 0.35s ease both;
+  }
+
+  .hero-sub span {
+    color: var(--orange);
+    font-style: italic;
+  }
+
+  .hero-cta {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    animation: fadeUp 1s 0.5s ease both;
+  }
+
+  .btn-primary {
+    padding: 12px 32px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    background: linear-gradient(135deg, var(--blue), var(--orange));
+    color: #fff;
+    box-shadow: var(--glow-blue);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 0 35px rgba(58,159,216,0.7);
+  }
+
+  .btn-outline {
+    padding: 12px 32px;
+    border-radius: 4px;
+    border: 1px solid rgba(240,120,50,0.5);
+    cursor: pointer;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    background: transparent;
+    color: var(--orange);
+    transition: background 0.2s, box-shadow 0.2s, transform 0.2s;
+  }
+
+  .btn-outline:hover {
+    background: rgba(240,120,50,0.1);
+    box-shadow: var(--glow-orange);
+    transform: translateY(-2px);
+  }
+
+  .hero-scroll {
+    margin-top: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    opacity: 0.4;
+    animation: fadeUp 1s 0.8s ease both;
+  }
+
+  .hero-scroll span {
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+
+  .scroll-line {
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(var(--blue), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes scrollPulse {
+    0%,100% { opacity: 0.3; transform: scaleY(1); }
+    50% { opacity: 1; transform: scaleY(1.2); }
+  }
+
+  /* ── GRID DIVIDER ── */
+  .grid-line {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent 0%, rgba(58,159,216,0.3) 30%, rgba(240,120,50,0.3) 70%, transparent 100%);
+    margin: 0;
+  }
+
+  /* ── VISION & MISSION ── */
+  #vision {
+    padding: 100px 5%;
+    background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+  }
+
+  .vm-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .vm-header {
+    text-align: center;
+    margin-bottom: 70px;
+  }
+
+  .vm-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+  }
+
+  .vm-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(58,159,216,0.15);
+    border-radius: 12px;
+    padding: 44px 40px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+
+  .vm-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+    background: linear-gradient(90deg, var(--blue), var(--purple));
+    opacity: 0.7;
+  }
+
+  .vm-card.mission::before {
+    background: linear-gradient(90deg, var(--purple), var(--orange));
+  }
+
+  .vm-card:hover {
+    border-color: rgba(58,159,216,0.4);
+    transform: translateY(-4px);
+  }
+
+  .vm-icon {
+    font-size: 2.5rem;
+    margin-bottom: 20px;
+    display: block;
+  }
+
+  .vm-card h3 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 16px;
+  }
+
+  .vm-card.mission h3 { color: var(--orange); }
+
+  .vm-card p {
+    font-size: 0.97rem;
+    line-height: 1.8;
+    color: #aab4cc;
+  }
+
+  .vm-values {
+    margin-top: 30px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .value-pill {
+    background: rgba(58,159,216,0.06);
+    border: 1px solid rgba(58,159,216,0.2);
+    border-radius: 8px;
+    padding: 18px 16px;
+    text-align: center;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: 0.05em;
+    transition: background 0.2s, border-color 0.2s;
+  }
+
+  .value-pill:hover {
+    background: rgba(58,159,216,0.12);
+    border-color: rgba(58,159,216,0.45);
+  }
+
+  .value-pill .vi { font-size: 1.4rem; display: block; margin-bottom: 8px; }
+
+  /* ── ACTIVITIES & EVENTS ── */
+  #activities {
+    padding: 100px 5%;
+    background: var(--bg2);
+  }
+
+  .act-inner { max-width: 1100px; margin: 0 auto; }
+  .act-header { text-align: center; margin-bottom: 60px; }
+
+  .events-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-bottom: 80px;
+  }
+
+  .event-card {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px;
+    padding: 32px 28px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .event-card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(58,159,216,0.35);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.4), var(--glow-blue);
+  }
+
+  .event-card .ec-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2.5rem;
+    font-weight: 900;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--blue), var(--orange));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 14px;
+    opacity: 0.35;
+  }
+
+  .event-card h4 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.05em;
+    margin-bottom: 10px;
+  }
+
+  .event-card p {
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .event-tag {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(240,120,50,0.12);
+    color: var(--orange);
+    border: 1px solid rgba(240,120,50,0.3);
+  }
+
+  /* ── GALLERY ── */
+  .gallery-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--blue);
+    text-align: center;
+    margin-bottom: 10px;
+  }
+
+  .gallery-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+    font-weight: 700;
+    text-align: center;
+    color: var(--text);
+    margin-bottom: 36px;
+  }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(2, 200px);
+    gap: 12px;
+  }
+
+  .gallery-item {
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+    background: var(--bg3);
+    border: 1px solid rgba(255,255,255,0.06);
+    cursor: pointer;
+  }
+
+  .gallery-item.wide { grid-column: span 2; }
+  .gallery-item.tall { grid-row: span 2; }
+
+  .gallery-placeholder {
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: rgba(255,255,255,0.15);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: background 0.3s;
+  }
+
+  .gallery-placeholder .gp-icon { font-size: 1.8rem; opacity: 0.3; }
+
+  .gallery-item:hover .gallery-placeholder {
+    background: rgba(58,159,216,0.06);
+    color: rgba(58,159,216,0.5);
+  }
+
+  .gallery-item:nth-child(odd) .gallery-placeholder {
+    background: linear-gradient(135deg, rgba(58,159,216,0.04), rgba(138,109,189,0.04));
+  }
+
+  .gallery-item:nth-child(even) .gallery-placeholder {
+    background: linear-gradient(135deg, rgba(138,109,189,0.04), rgba(240,120,50,0.04));
+  }
+
+  /* ── ABOUT US ── */
+  #about {
+    padding: 100px 5%;
+    background: linear-gradient(180deg, var(--bg2) 0%, var(--bg) 100%);
+  }
+
+  .about-inner { max-width: 1100px; margin: 0 auto; }
+  .about-header { text-align: center; margin-bottom: 60px; }
+
+  .about-intro {
+    max-width: 700px;
+    margin: 0 auto 70px;
+    text-align: center;
+    font-size: 1rem;
+    line-height: 1.85;
+    color: #9aa4be;
+  }
+
+  .about-intro strong {
+    color: var(--blue);
+    font-weight: 500;
+  }
+
+  .coord-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--orange);
+    text-align: center;
+    margin-bottom: 36px;
+  }
+
+  .coord-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  .coord-card {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px;
+    padding: 30px 24px;
+    text-align: center;
+    transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .coord-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 100%; height: 2px;
+    background: linear-gradient(90deg, var(--blue), var(--orange));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .coord-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(58,159,216,0.3);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.35), var(--glow-blue);
+  }
+
+  .coord-card:hover::after { opacity: 1; }
+
+  .coord-avatar {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    margin: 0 auto 16px;
+    background: linear-gradient(135deg, rgba(58,159,216,0.2), rgba(240,120,50,0.2));
+    border: 2px solid rgba(58,159,216,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    color: rgba(255,255,255,0.2);
+    overflow: hidden;
+  }
+
+  .coord-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+    letter-spacing: 0.04em;
+  }
+
+  .coord-role {
+    font-size: 0.75rem;
+    color: var(--orange);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .coord-email {
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-decoration: none;
+    border: 1px solid rgba(58,159,216,0.2);
+    padding: 5px 12px;
+    border-radius: 20px;
+    display: inline-block;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .coord-email:hover {
+    color: var(--blue);
+    border-color: rgba(58,159,216,0.5);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--bg);
+    border-top: 1px solid rgba(58,159,216,0.15);
+    padding: 70px 5% 30px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .footer-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .footer-top {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 50px;
+    margin-bottom: 50px;
+  }
+
+  .footer-brand img {
+    height: 40px;
+    margin-bottom: 16px;
+    filter: drop-shadow(0 0 10px rgba(58,159,216,0.4));
+  }
+
+  .footer-brand p {
+    font-size: 0.87rem;
+    color: var(--muted);
+    line-height: 1.75;
+    max-width: 280px;
+  }
+
+  .footer-col h5 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 20px;
+  }
+
+  .footer-col address {
+    font-style: normal;
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.9;
+  }
+
+  .footer-col address strong {
+    display: block;
+    color: var(--text);
+    font-size: 0.82rem;
+    margin-bottom: 4px;
+  }
+
+  .map-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    font-size: 0.75rem;
+    color: var(--blue);
+    text-decoration: none;
+    border: 1px solid rgba(58,159,216,0.3);
+    padding: 6px 14px;
+    border-radius: 4px;
+    letter-spacing: 0.06em;
+    transition: background 0.2s;
+  }
+
+  .map-btn:hover { background: rgba(58,159,216,0.1); }
+
+  .social-links {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .social-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 0.88rem;
+    transition: color 0.2s, transform 0.2s;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+  }
+
+  .social-link:hover {
+    color: var(--text);
+    border-color: rgba(255,255,255,0.08);
+    transform: translateX(4px);
+  }
+
+  .social-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+
+  .si-linkedin { background: rgba(10,102,194,0.2); color: #0a66c2; }
+  .si-facebook { background: rgba(24,119,242,0.2); color: #1877f2; }
+  .si-instagram { background: rgba(228,64,95,0.2); color: #e4405f; }
+
+  .footer-bottom {
+    border-top: 1px solid rgba(255,255,255,0.05);
+    padding-top: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .footer-bottom p {
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.2);
+    letter-spacing: 0.05em;
+  }
+
+  .footer-bottom span {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.65rem;
+    color: rgba(58,159,216,0.4);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(32px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .vm-cards { grid-template-columns: 1fr; }
+    .events-grid { grid-template-columns: 1fr 1fr; }
+    .coord-grid { grid-template-columns: 1fr 1fr; }
+    .footer-top { grid-template-columns: 1fr 1fr; }
+    .gallery-grid { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(4, 160px); }
+    .gallery-item.wide { grid-column: span 1; }
+  }
+
+  @media (max-width: 600px) {
+    .nav-links { display: none; }
+    .events-grid { grid-template-columns: 1fr; }
+    .coord-grid { grid-template-columns: 1fr; }
+    .footer-top { grid-template-columns: 1fr; }
+    .gallery-grid { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, 130px); }
+    .vm-values { grid-template-columns: 1fr 1fr; }
+    .footer-bottom { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <a href="#hero" class="nav-logo">
+    <img src="assets/entropy_landscape.png" alt="Entropy Logo" />
+  </a>
+  <ul class="nav-links">
+    <li><a href="#vision">Vision</a></li>
+    <li><a href="#activities">Activities</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#footer">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-badge">Official Coding Club · GCETTS</div>
+  <img src="/assets/entropy_landscape.png" alt="Entropy Coding Club" class="hero-logo" />
+  <h1 class="hero-headline">Entropy<br/>Coding Club</h1>
+  <p class="hero-sub">Where <span>chaos meets creativity</span> — a community of builders, hackers, and problem-solvers pushing the boundaries of technology at GCETTS.</p>
+  <div class="hero-cta">
+    <a href="#activities" class="btn-primary">Explore Activities</a>
+    <a href="#about" class="btn-outline">Meet the Team</a>
+  </div>
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<div class="grid-line"></div>
+
+<!-- VISION & MISSION -->
+<section id="vision">
+  <div class="vm-inner">
+    <div class="vm-header reveal">
+      <div class="section-label">Our Purpose</div>
+      <h2 class="section-title">Vision & Mission</h2>
+      <p style="color:var(--muted); font-size:0.95rem; max-width:520px; margin:0 auto; line-height:1.75;">Guided by a shared belief that technology can transform lives, we build a culture of curiosity and collaboration.</p>
+    </div>
+
+    <div class="vm-cards">
+      <div class="vm-card reveal">
+        <span class="vm-icon">🔭</span>
+        <h3>Vision</h3>
+        <p>To be the leading hub of technological innovation and excellence at GCETTS — nurturing the next generation of engineers, developers, and creative thinkers who are equipped to shape the digital future.</p>
+      </div>
+      <div class="vm-card mission reveal">
+        <span class="vm-icon">🚀</span>
+        <h3>Mission</h3>
+        <p>To foster a vibrant coding culture by organizing workshops, hackathons, and collaborative projects — providing every student a platform to learn, grow, and translate their ideas into impactful technology solutions.</p>
+      </div>
+    </div>
+
+    <div class="vm-values reveal" style="margin-top:30px;">
+      <div class="value-pill"><span class="vi">⚡</span>Innovation</div>
+      <div class="value-pill"><span class="vi">🤝</span>Collaboration</div>
+      <div class="value-pill"><span class="vi">🧠</span>Continuous Learning</div>
+      <div class="value-pill"><span class="vi">💡</span>Problem Solving</div>
+      <div class="value-pill"><span class="vi">🌐</span>Community</div>
+      <div class="value-pill"><span class="vi">🏆</span>Excellence</div>
+    </div>
+  </div>
+</section>
+
+<div class="grid-line"></div>
+
+<!-- ACTIVITIES & EVENTS + GALLERY -->
+<section id="activities">
+  <div class="act-inner">
+    <div class="act-header reveal">
+      <div class="section-label">What We Do</div>
+      <h2 class="section-title">Activities & Events</h2>
+      <p style="color:var(--muted); font-size:0.95rem; max-width:520px; margin:0 auto; line-height:1.75;">From late-night hackathons to weekly workshops — there's always something happening at Entropy.</p>
+    </div>
+
+    <div class="events-grid">
+      <div class="event-card reveal">
+        <div class="ec-num">01</div>
+        <h4>Innova Hackathon</h4>
+        <p>Our flagship Intense 24–48 hour coding marathons where teams build innovative solutions to real-world problems under pressure.</p>
+        <span class="event-tag">Annual</span>
+      </div>
+      <div class="event-card reveal">
+        <div class="ec-num">02</div>
+        <h4>Tech Workshops: CodeVenture</h4>
+        <p>Hands-on sessions covering web dev, machine learning, DSA, cybersecurity, and the latest industry tools.</p>
+        <span class="event-tag">Monthly</span>
+      </div>
+      <div class="event-card reveal">
+        <div class="ec-num">03</div>
+        <h4>Coding Contests: Logiq</h4>
+        <p>Competitive programming battles on platforms like LeetCode and Codeforces to sharpen algorithmic thinking.</p>
+        <span class="event-tag">Bi-weekly</span>
+      </div>
+      <div class="event-card reveal">
+        <div class="ec-num">04</div>
+        <h4>Project Showcases</h4>
+        <p>Exhibitions where members present their personal and team projects to peers, faculty, and industry judges.</p>
+        <span class="event-tag">Semester</span>
+      </div>
+      <div class="event-card reveal">
+        <div class="ec-num">05</div>
+        <h4>Guest Lectures and Tech Meetups</h4>
+        <p>Talks by industry professionals, alumni, and researchers sharing insights from the real world of tech.</p>
+        <span class="event-tag">Quarterly</span>
+      </div>
+      <div class="event-card reveal">
+        <div class="ec-num">06</div>
+        <h4>Open Source Days</h4>
+        <p>Collaborative contribution events to open-source repositories, building real experience and portfolios.</p>
+        <span class="event-tag">Monthly</span>
+      </div>
+    </div>
+
+    <!-- GALLERY -->
+    <div class="reveal" style="margin-top:20px;">
+      <div class="gallery-label">Moments</div>
+      <div class="gallery-title">Our Gallery</div>
+
+      <div class="gallery-grid">
+        <div class="gallery-item wide">
+          <div class="gallery-placeholder">
+            <img src="/assets/wordpress1.jpeg" alt="wordpress1" width="100%"/>
+          </div>
+        </div>
+        <div class="gallery-item">
+          <div class="gallery-placeholder">
+            <img src="/assets/wordpress2.jpeg" alt="wordpress2" width="100%"/>
+          </div>
+        </div>
+        <div class="gallery-item">
+          <div class="gallery-placeholder">
+            <img src="/assets/wordpress3.jpeg" alt="wordpress3" width="100%"/>
+          </div>
+        </div>
+        <div class="gallery-item tall">
+          <div class="gallery-placeholder">
+            <img src="/assets/491462577_17850894096445797_1488006724991955429_n.jpg" alt="innova1" width="150%"/>
+          </div>
+        </div>
+        <div class="gallery-item">
+          <div class="gallery-placeholder">
+            <img src="/assets/codeventure.jpeg" alt="codeventure" width="100%"/>
+          </div>
+        </div>
+        <div class="gallery-item">
+          <div class="gallery-placeholder">
+            <img src="/assets/495857266_17850894141445797_7796372436864090346_n.jpg" alt="innova2" width="100%"/>
+          </div>
+        </div>
+        <div class="gallery-item">
+          <div class="gallery-placeholder">
+            <img src="/assets/495449545_17850894120445797_4171055734052077283_n.jpg" alt="innova3" width="100%"/>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="grid-line"></div>
+
+<!-- ABOUT US -->
+<section id="about">
+  <div class="about-inner">
+    <div class="about-header reveal">
+      <div class="section-label">Who We Are</div>
+      <h2 class="section-title">About Us</h2>
+    </div>
+
+    <p class="about-intro reveal">
+      <strong>Entropy Coding Club</strong> is the official technical club of <strong>Government College of Engineering & Textile Technology, Serampore (GCETTS)</strong>. Born from a passion for technology and a hunger to build, we are a community of students who believe that the best way to learn is by doing. We nurture talent, spark curiosity, and connect students with the world of modern technology — one line of code at a time.
+    </p>
+
+    <div class="coord-title reveal">— Meet the Coordinators —</div>
+
+    <div class="coord-grid">
+      <div class="coord-card reveal">
+        <div class="coord-avatar">
+          <img src="/assets/anish_da.png" alt="Anish Bar" width="100px" class="center top"/>
+        </div>
+        <div class="coord-name">Anish Bar</div>
+        <div class="coord-role">Secretary</div>
+        <a href="mailto:anishbar2003@gcetts.ac.in" class="coord-email">anishbar2003@gcetts.ac.in</a>
+      </div>
+      <div class="coord-card reveal">
+        <div class="coord-avatar">
+          <img src="/assets/kunal_da.png" alt="Kunal Das" width="100px"/>
+        </div>
+        <div class="coord-name">Kunal Das</div>
+        <div class="coord-role">Vice Secretary</div>
+        <a href="mailto:das048kunal@gcetts.ac.in" class="coord-email">das048kunal@gcetts.ac.in</a>
+      </div>
+      <div class="coord-card reveal">
+        <div class="coord-avatar">
+          <img src="/assets/anuvab_da.png" alt="Anuvab Maity" width="100px"/>
+        </div>
+        <div class="coord-name">Anuvab Maity</div>
+        <div class="coord-role">Treasurer</div>
+        <a href="mailto:anuvabmaity99@gcetts.ac.in" class="coord-email">anuvabmaity99@gcetts.ac.in</a>
+      </div>
+      <div class="coord-card reveal">
+        <div class="coord-avatar">
+          <img src="/assets/sreetam_da.png" alt="Sreetam Biswas" width="100px"/>
+        </div>
+        <div class="coord-name">Sreetam Biswas</div>
+        <div class="coord-role">PR Head</div>
+        <a href="mailto:sreetambiswas@gcetts.ac.in" class="coord-email">sreetambiswas@gcetts.ac.in</a>
+      </div>
+      <div class="coord-card reveal">
+        <div class="coord-avatar">
+          <img src="/assets/shivani_di.png" alt="Shivani Prasad" width="100px"/>
+        </div>
+        <div class="coord-name">Shivani Prasad</div>
+        <div class="coord-role">Media Head</div>
+        <a href="mailto:shivaniprasad2420@gcetts.ac.in" class="coord-email">shivaniprasad2420@gcetts.ac.in</a>
+      </div>
+      <div class="coord-card reveal">
+        <div class="coord-avatar">
+          <img src="/assets/soumili_di.png" alt="Soumili Polley" width="100px"/>
+        </div>
+        <div class="coord-name">Soumili Polley</div>
+        <div class="coord-role">Committee Head</div>
+        <a href="mailto:idofsoumili@gcetts.ac.in" class="coord-email">idofsoumili@gcetts.ac.in</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer id="footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <img src="/assets/entropy_landscape.png" alt="Entropy" />
+        <p>The official coding club of GCETTS — where students forge their path in technology through collaboration, creativity, and code.</p>
+      </div>
+
+      <div class="footer-col">
+        <h5>Location</h5>
+        <address>
+          <strong>GCETTS</strong>
+          Government College of Engineering<br/>
+          &amp; Textile Technology, Serampore<br/>
+          12, William Carey Road<br/>
+          Serampore, Hooghly — 712201<br/>
+          West Bengal, India
+        </address>
+        <a href="https://maps.google.com/?q=12+William+Carey+Road+Serampore+Hooghly+712201" target="_blank" class="map-btn">
+          📍 View on Map
+        </a>
+      </div>
+
+      <div class="footer-col">
+        <h5>Connect</h5>
+        <div class="social-links">
+          <a href="https://www.linkedin.com/in/entropy-coding-club" target="_blank" class="social-link">
+            <div class="social-icon si-linkedin">in</div>
+            LinkedIn
+          </a>
+          <a href="https://www.facebook.com/profile.php?id=61575186123964" target="_blank" class="social-link">
+            <div class="social-icon si-facebook">f</div>
+            Facebook
+          </a>
+          <a href="https://www.instagram.com/entropy.gcetts/" target="_blank" class="social-link">
+            <div class="social-icon si-instagram">◉</div>
+            Instagram
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>© 2025 Entropy Coding Club, GCETTS. All rights reserved.</p>
+      <span>E = −Σ p log p</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ── STAR FIELD ──
+const canvas = document.getElementById('stars-canvas');
+const ctx = canvas.getContext('2d');
+let stars = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+
+function initStars() {
+  stars = [];
+  for (let i = 0; i < 200; i++) {
+    stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.2 + 0.2,
+      alpha: Math.random(),
+      speed: Math.random() * 0.3 + 0.05,
+      pulse: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+function drawStars() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  stars.forEach(s => {
+    s.pulse += 0.01;
+    s.alpha = 0.3 + Math.sin(s.pulse) * 0.25;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(180,210,255,${s.alpha})`;
+    ctx.fill();
+    // Occasional colored stars
+    if (s.r > 1.0) {
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r * 2.5, 0, Math.PI * 2);
+      const hue = s.pulse % (Math.PI * 2) > Math.PI ? '200,160,255' : '58,159,216';
+      ctx.fillStyle = `rgba(${hue},${s.alpha * 0.08})`;
+      ctx.fill();
+    }
+  });
+  requestAnimationFrame(drawStars);
+}
+
+resizeCanvas();
+initStars();
+drawStars();
+window.addEventListener('resize', () => { resizeCanvas(); initStars(); });
+
+// ── SCROLL REVEAL ──
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 80);
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.12 });
+
+reveals.forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
